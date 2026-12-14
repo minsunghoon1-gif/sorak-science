@@ -1,0 +1,2303 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>중2 과학 수업 플랫폼 | Ⅶ. 전기와 자기 (13차시 운영 시스템)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FDFBF7',
+              100: '#FAF6F0',
+              200: '#EFE8DE',
+              300: '#E2D7C8',
+            },
+            peach: {
+              50: '#FFF4F0',
+              100: '#FFE6DD',
+              200: '#F8C8B8',
+              500: '#E07A5F',
+              600: '#D1664A',
+              700: '#B55138',
+            },
+            sage: {
+              50: '#F1F6F3',
+              100: '#E3EDE7',
+              200: '#C7DCD0',
+              600: '#4F7E63',
+              700: '#3D654E',
+            },
+            butter: {
+              50: '#FEF9EE',
+              100: '#FDF0D5',
+              200: '#F7DFAC',
+              600: '#B87D28',
+              700: '#96621A',
+            },
+            lavender: {
+              50: '#F6F3FB',
+              100: '#ECE6F7',
+              600: '#6D5B97',
+            },
+            ink: {
+              900: '#2F2A26',
+              700: '#4E4741',
+              500: '#7A7168',
+              400: '#A3998E',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #FDFBF7;
+      color: #2F2A26;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF6F0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #DFD5C7;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #C7B9A7;
+    }
+
+    .soft-shadow {
+      box-shadow: 0 4px 20px -2px rgba(160, 135, 110, 0.08);
+    }
+    .soft-shadow-hover:hover {
+      box-shadow: 0 12px 28px -4px rgba(160, 135, 110, 0.14);
+    }
+
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 커스텀 확인 모달 -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/35 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl soft-shadow max-w-sm w-full p-6 fade-in border border-cream-200">
+      <div class="flex items-center gap-3 mb-2.5">
+        <div class="w-9 h-9 rounded-full bg-peach-100 text-peach-600 flex items-center justify-center text-sm">
+          <i class="fa-solid fa-exclamation"></i>
+        </div>
+        <h3 id="confirm-title" class="text-base font-bold text-ink-900">확인</h3>
+      </div>
+      <p id="confirm-message" class="text-ink-500 text-sm mb-6 leading-relaxed">진행하시겠습니까?</p>
+      <div class="flex justify-end gap-2">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl text-xs font-bold text-ink-500 bg-cream-100 hover:bg-cream-200 transition cursor-pointer">취소</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-peach-500 hover:bg-peach-600 transition cursor-pointer">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 파일 / 텍스트 미리보기 모달 -->
+  <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-3xl soft-shadow max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden fade-in border border-cream-200">
+      <div class="px-6 py-4 bg-cream-100 border-b border-cream-200 text-ink-900 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <i class="fa-solid fa-file-lines text-peach-500"></i>
+          <h3 id="preview-modal-title" class="text-sm sm:text-base font-extrabold truncate">미리보기</h3>
+        </div>
+        <button onclick="closePreviewModal()" class="w-8 h-8 rounded-full bg-white hover:bg-cream-200 text-ink-700 flex items-center justify-center text-sm transition cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="preview-modal-body" class="p-6 overflow-y-auto flex-1 bg-cream-50"></div>
+      <div id="preview-modal-footer" class="px-6 py-3.5 bg-white border-t border-cream-200 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       1. 입장 게이트 (미니멀 파스텔 카드)
+  ====================================================================== -->
+  <div id="landing-gate" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-cream-50 via-peach-50/50 to-sage-50/60 p-4">
+    <div class="max-w-3xl w-full bg-white rounded-3xl soft-shadow border border-cream-200 overflow-hidden fade-in">
+      <!-- 상단 타이틀 -->
+      <div class="bg-gradient-to-r from-peach-50 via-butter-50 to-sage-50 px-6 py-8 md:px-10 text-center border-b border-cream-200">
+        <span class="inline-flex items-center gap-1.5 bg-white border border-cream-200 text-peach-600 px-3.5 py-1 rounded-full text-xs font-extrabold mb-3">
+          <i class="fa-solid fa-atom"></i> 중2 과학
+        </span>
+        <h1 class="text-2xl md:text-3xl font-extrabold text-ink-900 tracking-tight">Ⅶ. 전기와 자기</h1>
+      </div>
+
+      <!-- 역할 선택 카드 -->
+      <div class="p-6 md:p-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          
+          <!-- 학생 입장 -->
+          <div class="rounded-2xl border border-sage-200 bg-sage-50/50 p-6 flex flex-col justify-between">
+            <div class="flex items-center gap-3 mb-5">
+              <div class="w-11 h-11 rounded-2xl bg-sage-600 text-white flex items-center justify-center text-lg">
+                <i class="fa-solid fa-user-graduate"></i>
+              </div>
+              <h2 class="text-lg font-extrabold text-ink-900">학생 입장</h2>
+            </div>
+
+            <form id="student-login-form" class="space-y-4">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="student-class" class="block text-xs font-bold text-ink-700 mb-1.5">반</label>
+                  <select id="student-class" required class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-sage-600">
+                    <option value="">선택</option>
+                    <option value="1">2학년 1반</option>
+                    <option value="2">2학년 2반</option>
+                    <option value="3">2학년 3반</option>
+                    <option value="4">2학년 4반</option>
+                    <option value="5">2학년 5반</option>
+                    <option value="6">2학년 6반</option>
+                    <option value="7">2학년 7반</option>
+                    <option value="8">2학년 8반</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="student-number" class="block text-xs font-bold text-ink-700 mb-1.5">번호</label>
+                  <input type="number" id="student-number" min="1" max="45" placeholder="번호" required
+                    class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-sage-600" />
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 px-4 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>입장하기</span>
+                <i class="fa-solid fa-arrow-right text-xs"></i>
+              </button>
+            </form>
+          </div>
+
+          <!-- 교사 입장 -->
+          <div class="rounded-2xl border border-peach-200 bg-peach-50/50 p-6 flex flex-col justify-between">
+            <div class="flex items-center gap-3 mb-5">
+              <div class="w-11 h-11 rounded-2xl bg-peach-500 text-white flex items-center justify-center text-lg">
+                <i class="fa-solid fa-chalkboard-user"></i>
+              </div>
+              <h2 class="text-lg font-extrabold text-ink-900">교사 입장</h2>
+            </div>
+
+            <form id="teacher-login-form" class="space-y-4">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label for="teacher-password" class="block text-xs font-bold text-ink-700">비밀번호</label>
+                  <span class="text-[11px] font-bold text-peach-700 bg-peach-100 px-2 py-0.5 rounded-md">1234</span>
+                </div>
+                <input type="password" id="teacher-password" placeholder="비밀번호 입력" required
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-sm font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-peach-500" />
+              </div>
+              <button type="submit" class="w-full py-3 px-4 rounded-xl bg-peach-500 hover:bg-peach-600 text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                <span>교사 모드 입장</span>
+                <i class="fa-solid fa-arrow-right text-xs"></i>
+              </button>
+            </form>
+          </div>
+
+        </div>
+
+        <!-- 하단 동기화 표시 -->
+        <div class="mt-5 pt-3.5 border-t border-cream-200 flex items-center justify-between text-[11px] text-ink-400">
+          <span>1. 전기 · 2. 자기</span>
+          <span id="db-sync-indicator" class="inline-flex items-center gap-1.5 font-semibold text-sage-600">
+            <span class="w-1.5 h-1.5 rounded-full bg-sage-600"></span> 연결됨
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       2. 메인 수업 애플리케이션
+  ====================================================================== -->
+  <div id="main-app" class="hidden flex-1 flex flex-col">
+    
+    <!-- 상단 고정 헤더 -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-cream-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+          
+          <!-- 단원 타이틀 -->
+          <div onclick="switchTab('materials')" class="flex items-center gap-2.5 cursor-pointer">
+            <div class="w-9 h-9 rounded-xl bg-peach-100 text-peach-600 flex items-center justify-center text-base font-bold">
+              <i class="fa-solid fa-bolt"></i>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-extrabold text-peach-700 bg-peach-50 border border-peach-200 px-2 py-0.5 rounded-lg">중2 과학</span>
+              <h1 class="text-base sm:text-lg font-extrabold text-ink-900">Ⅶ. 전기와 자기</h1>
+            </div>
+          </div>
+
+          <!-- 상단 탭 메뉴 -->
+          <nav class="flex items-center gap-1 bg-cream-100 p-1 rounded-2xl border border-cream-200 order-3 md:order-2 w-full md:w-auto justify-center">
+            <button onclick="switchTab('materials')" id="tab-btn-materials" class="tab-btn flex-1 md:flex-initial px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-book-open"></i>
+              <span>수업 자료</span>
+            </button>
+            <button onclick="switchTab('worksheet')" id="tab-btn-worksheet" class="tab-btn flex-1 md:flex-initial px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-file-lines"></i>
+              <span>학습지</span>
+            </button>
+            <button onclick="switchTab('qna')" id="tab-btn-qna" class="tab-btn flex-1 md:flex-initial px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-comments"></i>
+              <span>질문</span>
+              <span id="qna-badge" class="ml-0.5 px-1.5 py-0.2 text-[10px] rounded-full bg-peach-500 text-white">0</span>
+            </button>
+            <button onclick="switchTab('dashboard')" id="tab-btn-dashboard" class="tab-btn hidden flex-1 md:flex-initial px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-users"></i>
+              <span>학생 현황</span>
+            </button>
+          </nav>
+
+          <!-- 현재 접속자 배지 & 전환 -->
+          <div class="flex items-center gap-2 order-2 md:order-3">
+            <div id="user-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-sage-50 text-sage-700 border border-sage-200">
+              <span class="w-2 h-2 rounded-full bg-sage-600"></span>
+              <span id="user-badge-text">2학년 1반 1번</span>
+            </div>
+            <button onclick="logout()" class="px-3 py-1.5 rounded-xl text-xs font-bold text-ink-500 bg-cream-100 hover:bg-cream-200 transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span class="hidden sm:inline">전환</span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 콘텐츠 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7">
+
+      <!-- =================================================================
+           TAB 1: 수업 자료 (군더더기 없는 파스텔 필터 + 격자형 카드 + 상세)
+      ================================================================== -->
+      <section id="section-materials" class="tab-section fade-in space-y-6">
+        
+        <!-- 단원 & 소단원 필터 바 -->
+        <div id="materials-filter-header" class="bg-white rounded-3xl p-5 sm:p-6 soft-shadow border border-cream-200">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h2 class="text-lg sm:text-xl font-extrabold text-ink-900">차시별 수업 자료</h2>
+
+            <!-- 중단원 필터 버튼 -->
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setChapterFilter('all')" id="chap-btn-all" class="chap-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-peach-500 text-white transition cursor-pointer">전체</button>
+              <button onclick="setChapterFilter('elec')" id="chap-btn-elec" class="chap-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-ink-700 hover:bg-cream-200 transition cursor-pointer">1. 전기</button>
+              <button onclick="setChapterFilter('mag')" id="chap-btn-mag" class="chap-filter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-ink-700 hover:bg-cream-200 transition cursor-pointer">2. 자기</button>
+            </div>
+          </div>
+
+          <!-- 소단원 세부 필터 칩 -->
+          <div id="subchapter-chips" class="flex flex-wrap gap-1.5 mt-4 pt-3.5 border-t border-cream-200">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 교사 전용: 수업 자료 등록 폼 -->
+        <div id="teacher-material-uploader" class="hidden bg-white rounded-3xl p-5 sm:p-6 soft-shadow border border-peach-200">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm sm:text-base font-extrabold text-ink-900 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-peach-100 text-peach-600 flex items-center justify-center text-xs"><i class="fa-solid fa-plus"></i></span>
+              <span>수업 자료 등록</span>
+            </h3>
+          </div>
+
+          <form id="material-upload-form" class="space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-5">
+                <select id="mat-lesson-id" required class="w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2.5 text-xs font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-peach-500"></select>
+              </div>
+              <div class="md:col-span-3">
+                <select id="mat-type" onchange="toggleUploadFields('mat')" class="w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2.5 text-xs font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-peach-500">
+                  <option value="file">파일 업로드</option>
+                  <option value="link">외부 링크</option>
+                  <option value="note">텍스트 메모</option>
+                </select>
+              </div>
+              <div class="md:col-span-4">
+                <input type="text" id="mat-title" required placeholder="자료 제목"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-ink-900 focus:outline-none focus:ring-2 focus:ring-peach-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div id="mat-file-box" class="md:col-span-6">
+                <input type="file" id="mat-file-input"
+                  class="w-full rounded-xl border border-cream-300 bg-cream-50 px-3 py-2 text-xs text-ink-700 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-peach-500 file:text-white hover:file:bg-peach-600 cursor-pointer" />
+              </div>
+              <div id="mat-link-box" class="hidden md:col-span-6">
+                <input type="url" id="mat-url-input" placeholder="https://..."
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-xs font-medium text-ink-900 focus:outline-none focus:ring-2 focus:ring-peach-500" />
+              </div>
+              <div id="mat-desc-box" class="md:col-span-4">
+                <input type="text" id="mat-desc-input" placeholder="간단한 메모 (선택)"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-xs font-medium text-ink-900 focus:outline-none focus:ring-2 focus:ring-peach-500" />
+              </div>
+              <div class="md:col-span-2">
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-peach-500 hover:bg-peach-600 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i class="fa-solid fa-upload"></i>
+                  <span>올리기</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- 소단원 및 차시별 격자 카드 컨테이너 -->
+        <div id="lessons-materials-container" class="space-y-8"></div>
+
+        <!-- 차시 상세 페이지 뷰 (썸네일 클릭 시 진입) -->
+        <div id="lesson-detail-view" class="hidden fade-in space-y-6"></div>
+
+      </section>
+
+      <!-- =================================================================
+           TAB 2: 학습지
+      ================================================================== -->
+      <section id="section-worksheet" class="tab-section hidden fade-in space-y-6">
+        
+        <div class="bg-white rounded-3xl p-5 sm:p-6 soft-shadow border border-cream-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 class="text-lg sm:text-xl font-extrabold text-ink-900">차시별 학습지</h2>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setWsChapterFilter('all')" id="ws-chap-all" class="ws-chap-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-peach-500 text-white transition cursor-pointer">전체</button>
+            <button onclick="setWsChapterFilter('elec')" id="ws-chap-elec" class="ws-chap-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-ink-700 hover:bg-cream-200 transition cursor-pointer">1. 전기</button>
+            <button onclick="setWsChapterFilter('mag')" id="ws-chap-mag" class="ws-chap-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-ink-700 hover:bg-cream-200 transition cursor-pointer">2. 자기</button>
+          </div>
+        </div>
+
+        <!-- 교사 전용: 학습지 등록 폼 -->
+        <div id="teacher-worksheet-uploader" class="hidden bg-white rounded-3xl p-5 sm:p-6 soft-shadow border border-lavender-100">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm sm:text-base font-extrabold text-ink-900 flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-lavender-100 text-lavender-600 flex items-center justify-center text-xs"><i class="fa-solid fa-plus"></i></span>
+              <span>학습지 등록</span>
+            </h3>
+          </div>
+
+          <form id="worksheet-upload-form" class="space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div class="md:col-span-5">
+                <select id="ws-lesson-id" required class="w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2.5 text-xs font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-lavender-600"></select>
+              </div>
+              <div class="md:col-span-3">
+                <select id="ws-type" onchange="toggleUploadFields('ws')" class="w-full rounded-xl border border-cream-300 bg-cream-50 px-3.5 py-2.5 text-xs font-bold text-ink-900 focus:outline-none focus:ring-2 focus:ring-lavender-600">
+                  <option value="file">파일 업로드</option>
+                  <option value="link">외부 링크</option>
+                  <option value="note">텍스트 메모</option>
+                </select>
+              </div>
+              <div class="md:col-span-4">
+                <input type="text" id="ws-title" required placeholder="학습지 제목"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-ink-900 focus:outline-none focus:ring-2 focus:ring-lavender-600" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div id="ws-file-box" class="md:col-span-6">
+                <input type="file" id="ws-file-input"
+                  class="w-full rounded-xl border border-cream-300 bg-cream-50 px-3 py-2 text-xs text-ink-700 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-lavender-600 file:text-white hover:opacity-90 cursor-pointer" />
+              </div>
+              <div id="ws-link-box" class="hidden md:col-span-6">
+                <input type="url" id="ws-url-input" placeholder="https://..."
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-xs font-medium text-ink-900 focus:outline-none focus:ring-2 focus:ring-lavender-600" />
+              </div>
+              <div id="ws-desc-box" class="md:col-span-4">
+                <input type="text" id="ws-desc-input" placeholder="간단한 메모 (선택)"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-xs font-medium text-ink-900 focus:outline-none focus:ring-2 focus:ring-lavender-600" />
+              </div>
+              <div class="md:col-span-2">
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-lavender-600 hover:opacity-90 text-white font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                  <i class="fa-solid fa-upload"></i>
+                  <span>올리기</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- 차시별 학습지 목록 컨테이너 -->
+        <div id="lessons-worksheets-container" class="space-y-6"></div>
+
+      </section>
+
+      <!-- =================================================================
+           TAB 3: 질문 게시판 (Q&A)
+      ================================================================== -->
+      <section id="section-qna" class="tab-section hidden fade-in space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          
+          <!-- 좌측 질문 작성 폼 -->
+          <div class="lg:col-span-4">
+            <div class="bg-white rounded-3xl p-6 soft-shadow border border-cream-200 sticky top-24">
+              <h2 class="text-lg font-extrabold text-ink-900 mb-4">질문하기</h2>
+
+              <form id="qna-form" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-bold text-ink-500 mb-1">작성자</label>
+                  <input type="text" id="qna-author-display" readonly
+                    class="w-full rounded-xl border border-cream-200 bg-cream-100 px-3.5 py-2 text-xs font-bold text-ink-700" />
+                </div>
+                <div>
+                  <label for="qna-lesson-select" class="block text-xs font-bold text-ink-500 mb-1">차시</label>
+                  <select id="qna-lesson-select" required class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2 text-xs font-semibold text-ink-900 focus:outline-none focus:ring-2 focus:ring-peach-500"></select>
+                </div>
+                <div>
+                  <label for="qna-content" class="block text-xs font-bold text-ink-500 mb-1">내용</label>
+                  <textarea id="qna-content" rows="4" required placeholder="질문을 입력하세요"
+                    class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-sm text-ink-900 focus:outline-none focus:ring-2 focus:ring-peach-500"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-peach-500 hover:bg-peach-600 text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-paper-plane text-xs"></i>
+                  <span>등록</span>
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- 우측 질문 목록 -->
+          <div class="lg:col-span-8 space-y-4">
+            <div class="bg-white rounded-2xl p-4 soft-shadow border border-cream-200 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-extrabold text-ink-900">질문 목록</h3>
+                <span id="qna-total-count" class="text-xs font-bold bg-cream-100 text-ink-500 px-2.5 py-0.5 rounded-full">0</span>
+              </div>
+              <div class="flex gap-1.5">
+                <button onclick="filterQna('all')" id="qna-filter-all" class="qna-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-peach-500 text-white cursor-pointer">전체</button>
+                <button onclick="filterQna('faq')" id="qna-filter-faq" class="qna-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-ink-700 hover:bg-cream-200 cursor-pointer">FAQ</button>
+                <button onclick="filterQna('unanswered')" id="qna-filter-unanswered" class="qna-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-cream-100 text-ink-700 hover:bg-cream-200 cursor-pointer">답변 대기</button>
+              </div>
+            </div>
+
+            <div id="qna-list-container" class="space-y-4"></div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- =================================================================
+           TAB 4: 교사용 학생 현황
+      ================================================================== -->
+      <section id="section-dashboard" class="tab-section hidden fade-in space-y-6">
+        
+        <!-- KPI 카드 -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 soft-shadow">
+            <span class="text-xs font-bold text-ink-500">접속 학생</span>
+            <div class="text-2xl font-extrabold text-ink-900 mt-1"><span id="kpi-total-students">0</span>명</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 soft-shadow">
+            <span class="text-xs font-bold text-ink-500">공개 차시</span>
+            <div class="text-2xl font-extrabold text-ink-900 mt-1"><span id="kpi-visible-lessons">13</span> / 13</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 soft-shadow">
+            <span class="text-xs font-bold text-ink-500">자료 · 학습지</span>
+            <div class="text-2xl font-extrabold text-ink-900 mt-1"><span id="kpi-total-files">0</span>건</div>
+            <p class="text-[11px] text-ink-400 mt-0.5">자료 <span id="kpi-mat-count">0</span> · 학습지 <span id="kpi-ws-count">0</span></p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-cream-200 soft-shadow">
+            <span class="text-xs font-bold text-ink-500">질문</span>
+            <div class="text-2xl font-extrabold text-ink-900 mt-1"><span id="kpi-question-count">0</span>건</div>
+            <p class="text-[11px] text-peach-600 font-semibold mt-0.5">대기 <span id="kpi-unanswered-count">0</span>건</p>
+          </div>
+        </div>
+
+        <!-- 접속 학생 테이블 -->
+        <div class="bg-white rounded-3xl p-6 border border-cream-200 soft-shadow">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <h2 class="text-lg font-extrabold text-ink-900">학생 접속 현황</h2>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="dashboard-class-filter" onchange="renderDashboard()" class="rounded-xl border border-cream-300 bg-white px-3 py-1.5 text-xs font-bold text-ink-700">
+                <option value="all">전체 반</option>
+                <option value="1">2학년 1반</option>
+                <option value="2">2학년 2반</option>
+                <option value="3">2학년 3반</option>
+                <option value="4">2학년 4반</option>
+                <option value="5">2학년 5반</option>
+                <option value="6">2학년 6반</option>
+                <option value="7">2학년 7반</option>
+                <option value="8">2학년 8반</option>
+              </select>
+
+              <button onclick="exportStudentsCSV()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-sage-600 hover:bg-sage-700 text-white transition cursor-pointer">
+                CSV 다운로드
+              </button>
+
+              <button onclick="confirmResetLogs()" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-peach-50 hover:bg-peach-100 text-peach-700 border border-peach-200 transition cursor-pointer">
+                초기화
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-cream-200">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-cream-100 border-b border-cream-200 text-xs font-extrabold text-ink-700">
+                  <th class="py-3 px-4">반 · 번호</th>
+                  <th class="py-3 px-4">입장 시각</th>
+                  <th class="py-3 px-4">현재 위치</th>
+                  <th class="py-3 px-4">질문</th>
+                </tr>
+              </thead>
+              <tbody id="student-logs-tbody" class="divide-y divide-cream-200 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+  <!-- =====================================================================
+       Firebase + IndexedDB + 애플리케이션 로직
+  ====================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. 교과서 기반 소단원 & 전체 13차시 메타데이터 (따뜻한 파스텔 썸네일 톤 적용)
+    // =========================================================================
+    const CURRICULUM_LESSONS = [
+      {
+        id: 'E-01-1',
+        chapter: 'elec',
+        chapterTitle: '1. 전기',
+        subChapterId: 'E-01',
+        subChapterTitle: '01. 마찰 전기와 정전기 유도',
+        periodLabel: '1/9차시',
+        pages: '244~245쪽',
+        icon: 'fa-bolt-lightning',
+        pastelBg: 'from-[#E3EFE7] to-[#D4E7DC]',
+        pastelIcon: 'text-[#3D654E]',
+        title: '마찰 전기와 전기력',
+        goal: '서로 다른 물체를 마찰할 때 전자가 이동하여 대전되는 과정과 전하 사이에 작용하는 전기력을 원자 모형으로 설명할 수 있다.',
+        summary: '마찰에 의해 가벼운 전자(-)가 이동하여 전자를 잃은 물체는 (+)전하, 얻은 물체는 (-)전하를 띤다. 같은 종류 전하 사이에는 척력, 다른 종류 전하 사이에는 인력이 작용한다.'
+      },
+      {
+        id: 'E-01-2',
+        chapter: 'elec',
+        chapterTitle: '1. 전기',
+        subChapterId: 'E-01',
+        subChapterTitle: '01. 마찰 전기와 정전기 유도',
+        periodLabel: '2/9차시',
+        pages: '246~247쪽',
+        icon: 'fa-wand-magic-sparkles',
+        pastelBg: 'from-[#E5F0EC] to-[#D6EAE3]',
+        pastelIcon: 'text-[#3D654E]',
+        title: '정전기 유도와 검전기',
+        goal: '대전되지 않은 물체에 대전체를 가까이 할 때 일어나는 정전기 유도 현상을 관찰하고, 검전기의 원리를 설명할 수 있다.',
+        summary: '물체에 대전체를 가까이 하면 전자가 이동하여 가까운 쪽은 대전체와 다른 종류의 전하, 먼 쪽은 같은 종류의 전하가 유도된다. 검전기를 이용하면 물체의 대전 여부를 알 수 있다.'
+      },
+      {
+        id: 'E-02-3',
+        chapter: 'elec',
+        chapterTitle: '1. 전기',
+        subChapterId: 'E-02',
+        subChapterTitle: '02. 전류, 전압, 저항 사이의 관계',
+        periodLabel: '3/9차시',
+        pages: '248~249쪽',
+        icon: 'fa-water',
+        pastelBg: 'from-[#E4EFF2] to-[#D5E6EC]',
+        pastelIcon: 'text-[#3B6470]',
+        title: '물의 흐름으로 전류와 전압 설명하기',
+        goal: '전기 회로에서 전류의 흐름을 수로 모형으로 비유하여 설명하고, 전류의 방향과 전자의 이동 방향을 구분할 수 있다.',
+        summary: '전류(A)는 전하의 흐름, 전압(V)은 전류를 계속 흐르게 하는 능력(펌프 비유)이다. 전류의 방향은 (+)극→(-)극, 전자의 이동 방향은 (-)극→(+)극으로 서로 반대이다.'
+      },
+      {
+        id: 'E-02-4',
+        chapter: 'elec',
+        chapterTitle: '1. 전기',
+        subChapterId: 'E-02',
+        subChapterTitle: '02. 전류, 전압, 저항 사이의 관계',
+        periodLabel: '4/9차시',
+        pages: '250~251쪽',
+        icon: 'fa-chart-line',
+        pastelBg: 'from-[#E3EFE7] to-[#DCECE6]',
+        pastelIcon: 'text-[#3D654E]',
+        title: '[탐구] 저항, 전류, 전압 사이의 관계 탐구하기',
+        goal: '니크롬선 전기 회로 실험을 통해 전압과 저항에 따른 전류의 세기 변화를 측정하고 그래프로 해석할 수 있다.',
+        summary: '전류계는 회로에 직렬로, 전압계는 저항에 병렬로 연결한다. 저항이 일정할 때 전류는 전압에 비례하고, 전압이 일정할 때 전류는 저항에 반비례한다.'
+      },
+      {
+        id: 'E-02-5',
+        chapter: 'elec',
+        chapterTitle: '1. 전기',
+        subChapterId: 'E-02',
+        subChapterTitle: '02. 전류, 전압, 저항 사이의 관계',
+        periodLabel: '5/9차시',
+        pages: '252~253쪽',
+        icon: 'fa-microchip',
+        pastelBg: 'from-[#E7F1E9] to-[#D8E8DC]',
+        pastelIcon: 'text-[#3D654E]',
+        title: '옴의 법칙과 도체 · 반도체 · 부도체',
+        goal: '옴의 법칙(I = V/R)을 이해하고, 저항의 크기에 따라 물질을 도체, 반도체, 부도체로 구분하여 일상생활의 쓰임을 설명할 수 있다.',
+        summary: '전류의 세기(I)는 전압(V)에 비례하고 저항(R, 단위 Ω)에 반비례한다. 구리·철은 도체, 플라스틱·고무는 부도체, 규소·저마늄은 반도체에 해당한다.'
+      },
+      {
+        id: 'E-03-6',
+        chapter: 'elec',
+        chapterTitle: '1. 전기',
+        subChapterId: 'E-03',
+        subChapterTitle: '03. 저항의 연결',
+        periodLabel: '6/9차시',
+        pages: '254~255쪽',
+        icon: 'fa-diagram-project',
+        pastelBg: 'from-[#E2EEE6] to-[#D2E4D9]',
+        pastelIcon: 'text-[#3D654E]',
+        title: '저항의 직렬연결과 병렬연결 특징 비교',
+        goal: '저항의 직렬연결과 병렬연결의 특징을 비교하고, 가정의 전기 기구와 퓨즈 등의 연결 방식을 설명할 수 있다.',
+        summary: '직렬연결은 전체 저항이 커져 전류가 작아지고 하나가 끊어지면 전체가 꺼진다. 병렬연결은 전체 저항이 작아지며 각 기구를 독립적으로 켜고 끌 수 있다.'
+      },
+      {
+        id: 'E-04-7',
+        chapter: 'elec',
+        chapterTitle: '1. 전기',
+        subChapterId: 'E-04',
+        subChapterTitle: '04. 전기 에너지의 전환과 소비 전력',
+        periodLabel: '7/9차시',
+        pages: '256~257쪽',
+        icon: 'fa-lightbulb',
+        pastelBg: 'from-[#FBEED9] to-[#F6E2BE]',
+        pastelIcon: 'text-[#96621A]',
+        title: '전기 에너지의 전환과 소비 전력',
+        goal: '일상생활에서 전기 에너지가 빛·열·소리·운동·화학 에너지 등 다양한 형태로 전환됨을 소비 전력(W)과 관련지어 설명할 수 있다.',
+        summary: '전기 기구는 전기 에너지를 여러 형태의 에너지로 전환하며, 1초 동안 사용하는 전기 에너지의 양을 소비 전력(단위: W, 와트)이라고 한다.'
+      },
+      {
+        id: 'E-04-8',
+        chapter: 'elec',
+        chapterTitle: '1. 전기',
+        subChapterId: 'E-04',
+        subChapterTitle: '04. 전기 에너지의 전환과 소비 전력',
+        periodLabel: '8/9차시',
+        pages: '258~259쪽',
+        icon: 'fa-leaf',
+        pastelBg: 'from-[#E6F1E5] to-[#D7E8D5]',
+        pastelIcon: 'text-[#3D654E]',
+        title: '전기 기구 소비 전력 조사 및 에너지 효율적 사용',
+        goal: '가정 내 전기 기구의 소비 전력을 비교하고, 에너지 소비 효율 등급 및 고효율 기기 사용의 중요성을 실천할 수 있다.',
+        summary: '백열등은 열에너지로 낭비되는 비율이 높아 효율이 낮지만 LED는 효율이 높다. 에너지 소비 효율 등급 1등급에 가까울수록 에너지를 절약할 수 있다.'
+      },
+      {
+        id: 'E-04-9',
+        chapter: 'elec',
+        chapterTitle: '1. 전기',
+        subChapterId: 'E-04',
+        subChapterTitle: '04. 전기 에너지의 전환과 소비 전력',
+        periodLabel: '9/9차시',
+        pages: '260~261쪽',
+        icon: 'fa-list-check',
+        pastelBg: 'from-[#EFEAE2] to-[#E5DDD0]',
+        pastelIcon: 'text-[#5C5349]',
+        title: '[중단원 점검] Ⅶ-1. 전기 정리 및 확인 문제',
+        goal: '중단원 1. 전기에서 배운 마찰 전기, 정전기 유도, 옴의 법칙, 저항의 연결, 소비 전력 개념을 종합적으로 정리한다.',
+        summary: '핵심 개념 정리 쏙쏙, 꿀잼 퀴즈 도전, 문제로 확인 콕콕 문항을 통해 중단원 학습 성취도를 점검한다.'
+      },
+      {
+        id: 'M-01-1',
+        chapter: 'mag',
+        chapterTitle: '2. 자기',
+        subChapterId: 'M-01',
+        subChapterTitle: '01. 전류에 의한 자기장',
+        periodLabel: '1/4차시',
+        pages: '264~265쪽',
+        icon: 'fa-magnet',
+        pastelBg: 'from-[#FFE8E0] to-[#FBD8CC]',
+        pastelIcon: 'text-[#B55138]',
+        title: '전류가 흐르는 코일 주위의 자기장과 전자석',
+        goal: '코일에 흐르는 전류의 방향과 세기에 따른 자기장의 방향과 세기 변화를 관찰하고, 전자석의 활용 예를 설명할 수 있다.',
+        summary: '전류가 흐르는 코일 주위에는 막대자석과 비슷한 자기장이 생긴다. 전류의 방향이 바뀌면 자기장 방향이 반대가 되고, 전류가 클수록 자기장이 세진다. (MRI, 자기 부상 열차)'
+      },
+      {
+        id: 'M-02-2',
+        chapter: 'mag',
+        chapterTitle: '2. 자기',
+        subChapterId: 'M-02',
+        subChapterTitle: '02. 전기와 자기가 만드는 힘',
+        periodLabel: '2/4차시',
+        pages: '266~267쪽',
+        icon: 'fa-hand-paper',
+        pastelBg: 'from-[#FDECD8] to-[#F9DFC2]',
+        pastelIcon: 'text-[#96621A]',
+        title: '자기장 안에 놓인 전류가 흐르는 코일이 받는 힘',
+        goal: '자기장 안에서 전류가 흐르는 코일이 받는 힘의 방향과 크기에 영향을 주는 요인을 추리할 수 있다.',
+        summary: '힘의 방향은 전류와 자기장의 방향에 모두 수직(오른손 네 손가락: 자기장, 엄지: 전류 → 손바닥: 힘)이며, 전류와 자기장의 세기가 클수록 힘이 커진다.'
+      },
+      {
+        id: 'M-02-3',
+        chapter: 'mag',
+        chapterTitle: '2. 자기',
+        subChapterId: 'M-02',
+        subChapterTitle: '02. 전기와 자기가 만드는 힘',
+        periodLabel: '3/4차시',
+        pages: '268~269쪽',
+        icon: 'fa-fan',
+        pastelBg: 'from-[#EFE9F9] to-[#E4DCF4]',
+        pastelIcon: 'text-[#6D5B97]',
+        title: '[탐구] 간이 전동기 만들기 및 일상생활 활용',
+        goal: '간이 전동기를 제작하여 회전 원리를 탐구하고, 전동기와 스피커 등 일상생활 활용 사례를 설명할 수 있다.',
+        summary: '코일 한쪽 끝 에나멜은 완전히 벗기고 반대쪽은 반만 벗기면 관성에 의해 코일이 한 방향으로 계속 회전한다. 선풍기, 세탁기, 드론, 스피커에 활용된다.'
+      },
+      {
+        id: 'M-02-4',
+        chapter: 'mag',
+        chapterTitle: '2. 자기',
+        subChapterId: 'M-02',
+        subChapterTitle: '02. 전기와 자기가 만드는 힘',
+        periodLabel: '4/4차시',
+        pages: '270~276쪽',
+        icon: 'fa-atom',
+        pastelBg: 'from-[#F6ECE6] to-[#EADCD3]',
+        pastelIcon: 'text-[#7A5442]',
+        title: '[중단원 점검] Ⅶ-2. 자기 정리 및 대단원 마무리',
+        goal: '전류에 의한 자기장과 전자기력의 원리를 정리하고, 간이 스피커 설계 및 미래 에너지(핵융합 토카막)와 연결한다.',
+        summary: 'Ⅶ. 전기와 자기 대단원 생각 그물 완성, 실력 향상 문제 풀이 및 첨단 자기장 응용 기술을 탐구한다.'
+      }
+    ];
+
+    // =========================================================================
+    // 2. IndexedDB 로컬 파일 저장소
+    // =========================================================================
+    const DB_NAME = 'ScienceGrade2FilesDB';
+    const STORE_NAME = 'uploadedFiles';
+
+    function openFileDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) {
+            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function saveFileBlob(id, file) {
+      const db = await openFileDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put({ id, name: file.name, type: file.type, size: file.size, blob: file });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getFileBlob(id) {
+      const db = await openFileDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(id);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteFileBlob(id) {
+      const db = await openFileDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // =========================================================================
+    // 3. Firebase Firestore 실시간 동기화 + 로컬 폴백 설정
+    // =========================================================================
+    let db = null;
+    let auth = null;
+    let currentAuthUser = null;
+    let useFirebase = false;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'science-g2-unit7';
+
+    const state = {
+      currentUser: null,
+      activeTab: 'materials',
+      selectedLessonId: null,
+      chapterFilter: 'all',
+      subChapterFilter: 'all',
+      wsChapterFilter: 'all',
+      qnaFilter: 'all',
+      lessonVisibility: {},
+      lessonThumbnails: {},
+      lessonCustomMeta: {},
+      resources: [],
+      attendanceLogs: [],
+      questions: []
+    };
+
+    CURRICULUM_LESSONS.forEach(l => {
+      state.lessonVisibility[l.id] = true;
+    });
+
+    function loadLocalFallback() {
+      try {
+        const savedVis = localStorage.getItem('sci_g2_visibility');
+        if (savedVis) state.lessonVisibility = { ...state.lessonVisibility, ...JSON.parse(savedVis) };
+        const savedThumbs = localStorage.getItem('sci_g2_thumbnails');
+        if (savedThumbs) state.lessonThumbnails = JSON.parse(savedThumbs);
+        const savedMeta = localStorage.getItem('sci_g2_custom_meta');
+        if (savedMeta) state.lessonCustomMeta = JSON.parse(savedMeta);
+        const savedRes = localStorage.getItem('sci_g2_resources');
+        if (savedRes) state.resources = JSON.parse(savedRes);
+        const savedAtt = localStorage.getItem('sci_g2_attendance');
+        if (savedAtt) state.attendanceLogs = JSON.parse(savedAtt);
+        const savedQna = localStorage.getItem('sci_g2_questions');
+        if (savedQna) state.questions = JSON.parse(savedQna);
+      } catch (err) {
+        console.warn('로컬 스토리지 로드 오류:', err);
+      }
+    }
+
+    function saveLocalFallback() {
+      try {
+        localStorage.setItem('sci_g2_visibility', JSON.stringify(state.lessonVisibility));
+        localStorage.setItem('sci_g2_thumbnails', JSON.stringify(state.lessonThumbnails));
+        localStorage.setItem('sci_g2_custom_meta', JSON.stringify(state.lessonCustomMeta));
+        localStorage.setItem('sci_g2_resources', JSON.stringify(state.resources));
+        localStorage.setItem('sci_g2_attendance', JSON.stringify(state.attendanceLogs));
+        localStorage.setItem('sci_g2_questions', JSON.stringify(state.questions));
+      } catch (err) {
+        console.warn('로컬 스토리지 저장 오류:', err);
+      }
+    }
+
+    async function initStorageAndSync() {
+      loadLocalFallback();
+      const indicator = document.getElementById('db-sync-indicator');
+
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            currentAuthUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            currentAuthUser = cred.user;
+          }
+
+          useFirebase = true;
+          indicator.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-sage-600 animate-pulse"></span> 동기화 활성`;
+          setupFirestoreListeners();
+        }
+      } catch (err) {
+        console.warn('Firebase 초기화 폴백:', err);
+        useFirebase = false;
+      }
+    }
+
+    function setupFirestoreListeners() {
+      if (!useFirebase || !currentAuthUser) return;
+
+      const visRef = collection(db, 'artifacts', appId, 'public', 'data', 'lesson_visibility');
+      onSnapshot(visRef, (snap) => {
+        snap.forEach(d => {
+          const data = d.data();
+          if (typeof data.visible === 'boolean') state.lessonVisibility[d.id] = data.visible;
+        });
+        renderAllViews();
+      });
+
+      const resRef = collection(db, 'artifacts', appId, 'public', 'data', 'class_resources');
+      onSnapshot(resRef, (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        state.resources = list;
+        renderAllViews();
+      });
+
+      const attRef = collection(db, 'artifacts', appId, 'public', 'data', 'attendance');
+      onSnapshot(attRef, (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        state.attendanceLogs = list;
+        renderDashboard();
+      });
+
+      const qnaRef = collection(db, 'artifacts', appId, 'public', 'data', 'questions');
+      onSnapshot(qnaRef, (snap) => {
+        const list = [];
+        snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        state.questions = list;
+        renderQna();
+        renderDashboard();
+      });
+
+      const metaRef = collection(db, 'artifacts', appId, 'public', 'data', 'lesson_meta');
+      onSnapshot(metaRef, (snap) => {
+        snap.forEach(d => {
+          const data = d.data();
+          if (data.thumbnail !== undefined) state.lessonThumbnails[d.id] = data.thumbnail;
+          if (data.goal !== undefined || data.summary !== undefined) {
+            state.lessonCustomMeta[d.id] = { goal: data.goal, summary: data.summary };
+          }
+        });
+        renderAllViews();
+      });
+    }
+
+    // =========================================================================
+    // 4. 토스트 알림 & 커스텀 모달 유틸리티
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-sage-600 text-white',
+        error: 'bg-peach-600 text-white',
+        info: 'bg-ink-900 text-white',
+        warning: 'bg-butter-600 text-white'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-2xl soft-shadow text-xs font-bold flex items-center gap-2 pointer-events-auto fade-in`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.2s ease';
+        setTimeout(() => toast.remove(), 200);
+      }, 2500);
+    }
+
+    window.openConfirmModal = function (title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const cancelBtn = document.getElementById('confirm-cancel');
+      const okBtn = document.getElementById('confirm-ok');
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        cancelBtn.onclick = null;
+        okBtn.onclick = null;
+      };
+      cancelBtn.onclick = cleanup;
+      okBtn.onclick = () => {
+        cleanup();
+        onConfirm();
+      };
+    };
+
+    window.closePreviewModal = function () {
+      const modal = document.getElementById('preview-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('preview-modal-body').innerHTML = '';
+    };
+
+    function formatBytes(bytes) {
+      if (!bytes) return '';
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    function getCurrentTimeStr() {
+      return new Date().toTimeString().split(' ')[0];
+    }
+
+    // =========================================================================
+    // 5. 입장(로그인) 및 역할 전환 처리
+    // =========================================================================
+    document.getElementById('student-login-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const classNum = document.getElementById('student-class').value;
+      const studentNum = document.getElementById('student-number').value.trim();
+      if (!classNum || !studentNum) return;
+
+      const paddedNum = String(Number(studentNum)).padStart(2, '0');
+      const studentId = `2-${classNum}-${paddedNum}`;
+      const displayName = `2학년 ${classNum}반 ${Number(studentNum)}번`;
+
+      state.currentUser = {
+        role: 'student',
+        classNum: String(classNum),
+        studentNum: String(Number(studentNum)),
+        id: studentId,
+        displayName
+      };
+
+      const logData = {
+        id: studentId,
+        classNum: String(classNum),
+        studentNum: String(Number(studentNum)),
+        loginTime: getCurrentTimeStr(),
+        status: '수업 자료',
+        updatedAt: Date.now()
+      };
+
+      const existingIdx = state.attendanceLogs.findIndex(s => s.id === studentId);
+      if (existingIdx >= 0) {
+        state.attendanceLogs[existingIdx] = { ...state.attendanceLogs[existingIdx], ...logData };
+      } else {
+        state.attendanceLogs.unshift(logData);
+      }
+      saveLocalFallback();
+
+      if (useFirebase && currentAuthUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance', studentId), logData, { merge: true });
+        } catch (err) { console.error(err); }
+      }
+
+      enterClassroom();
+      showToast(`${displayName} 입장 완료`, 'success');
+    });
+
+    document.getElementById('teacher-login-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const pw = document.getElementById('teacher-password').value.trim();
+      if (pw !== '1234') {
+        showToast('비밀번호를 확인해 주세요.', 'error');
+        return;
+      }
+
+      state.currentUser = {
+        role: 'teacher',
+        id: 'teacher-admin',
+        displayName: '선생님'
+      };
+
+      enterClassroom();
+      showToast('교사 모드로 입장했습니다.', 'success');
+    });
+
+    function enterClassroom() {
+      document.getElementById('landing-gate').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+
+      const isTeacher = state.currentUser.role === 'teacher';
+      const badge = document.getElementById('user-badge');
+      document.getElementById('user-badge-text').textContent = state.currentUser.displayName;
+
+      if (isTeacher) {
+        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-peach-100 text-peach-700 border border-peach-200';
+        document.getElementById('tab-btn-dashboard').classList.remove('hidden');
+        document.getElementById('teacher-material-uploader').classList.remove('hidden');
+        document.getElementById('teacher-worksheet-uploader').classList.remove('hidden');
+      } else {
+        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold bg-sage-50 text-sage-700 border border-sage-200';
+        document.getElementById('tab-btn-dashboard').classList.add('hidden');
+        document.getElementById('teacher-material-uploader').classList.add('hidden');
+        document.getElementById('teacher-worksheet-uploader').classList.add('hidden');
+      }
+
+      document.getElementById('qna-author-display').value = state.currentUser.displayName;
+
+      populateLessonSelects();
+      renderSubChapterChips();
+      renderAllViews();
+      switchTab('materials');
+    }
+
+    window.logout = function () {
+      state.currentUser = null;
+      state.selectedLessonId = null;
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('landing-gate').classList.remove('hidden');
+      document.getElementById('teacher-password').value = '';
+    };
+
+    function populateLessonSelects() {
+      const optionsHtml = CURRICULUM_LESSONS.map(l =>
+        `<option value="${l.id}">[${l.chapterTitle} · ${l.periodLabel}] ${l.title}</option>`
+      ).join('');
+
+      document.getElementById('mat-lesson-id').innerHTML = optionsHtml;
+      document.getElementById('ws-lesson-id').innerHTML = optionsHtml;
+      document.getElementById('qna-lesson-select').innerHTML = optionsHtml;
+    }
+
+    // =========================================================================
+    // 6. 탭 전환 및 학생 활동 상태 갱신
+    // =========================================================================
+    window.switchTab = async function (tabName) {
+      state.activeTab = tabName;
+      if (tabName === 'materials') {
+        state.selectedLessonId = null;
+        if (window.location.hash) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      }
+      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`section-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-peach-600', 'shadow-xs');
+        btn.classList.add('text-ink-500', 'hover:text-ink-900');
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('text-ink-500', 'hover:text-ink-900');
+        activeBtn.classList.add('bg-white', 'text-peach-600', 'shadow-xs');
+      }
+
+      if (state.currentUser?.role === 'student') {
+        const statusLabel = {
+          materials: '수업 자료',
+          worksheet: '학습지',
+          qna: '질문 게시판'
+        }[tabName] || '접속 중';
+
+        const log = state.attendanceLogs.find(s => s.id === state.currentUser.id);
+        if (log) {
+          log.status = statusLabel;
+          log.updatedAt = Date.now();
+          saveLocalFallback();
+        }
+        if (useFirebase && currentAuthUser) {
+          try {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance', state.currentUser.id), {
+              status: statusLabel,
+              updatedAt: Date.now()
+            });
+          } catch (e) { /* 무시 */ }
+        }
+      }
+
+      renderAllViews();
+    };
+
+    function renderAllViews() {
+      const filterHeader = document.getElementById('materials-filter-header');
+      const matUploader = document.getElementById('teacher-material-uploader');
+      const isTeacher = state.currentUser?.role === 'teacher';
+
+      if (state.selectedLessonId) {
+        if (filterHeader) filterHeader.classList.add('hidden');
+        if (matUploader) matUploader.classList.add('hidden');
+        renderLessonDetail(state.selectedLessonId);
+      } else {
+        if (filterHeader) filterHeader.classList.remove('hidden');
+        if (matUploader && isTeacher) matUploader.classList.remove('hidden');
+        const detailEl = document.getElementById('lesson-detail-view');
+        const listEl = document.getElementById('lessons-materials-container');
+        if (detailEl) detailEl.classList.add('hidden');
+        if (listEl) listEl.classList.remove('hidden');
+        renderLessonsList('material');
+      }
+      renderLessonsList('worksheet');
+      renderQna();
+      renderDashboard();
+    }
+
+    function getLessonMeta(lesson) {
+      const custom = state.lessonCustomMeta[lesson.id] || {};
+      return {
+        goal: custom.goal !== undefined ? custom.goal : lesson.goal,
+        summary: custom.summary !== undefined ? custom.summary : lesson.summary
+      };
+    }
+
+    // 썸네일 클릭 시 차시 상세 페이지로 진입
+    window.openLessonDetail = async function (lessonId) {
+      const lesson = CURRICULUM_LESSONS.find(l => l.id === lessonId);
+      if (!lesson) return;
+      state.selectedLessonId = lessonId;
+      window.location.hash = `lesson-${lessonId}`;
+
+      if (state.currentUser?.role === 'student') {
+        const statusLabel = `${lesson.periodLabel} · ${lesson.title}`;
+        const log = state.attendanceLogs.find(s => s.id === state.currentUser.id);
+        if (log) {
+          log.status = statusLabel;
+          log.updatedAt = Date.now();
+          saveLocalFallback();
+        }
+        if (useFirebase && currentAuthUser) {
+          try {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance', state.currentUser.id), {
+              status: statusLabel,
+              updatedAt: Date.now()
+            });
+          } catch (e) { /* 무시 */ }
+        }
+      }
+
+      renderAllViews();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.closeLessonDetail = function () {
+      state.selectedLessonId = null;
+      if (window.location.hash) {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+      renderAllViews();
+    };
+
+    window.handleLessonThumbnailFile = function (lessonId, inputEl) {
+      if (!inputEl.files || inputEl.files.length === 0) return;
+      const file = inputEl.files[0];
+      if (!file.type.startsWith('image/')) {
+        showToast('이미지 파일만 등록 가능합니다.', 'warning');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+          await saveLessonThumbnail(lessonId, compressedDataUrl);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.handleLessonThumbnailUrl = async function (lessonId) {
+      const urlInput = document.getElementById(`thumb-url-input-${lessonId}`);
+      if (!urlInput) return;
+      const url = urlInput.value.trim();
+      if (!url) return;
+      await saveLessonThumbnail(lessonId, url);
+    };
+
+    window.saveLessonThumbnail = async function (lessonId, thumbValue) {
+      state.lessonThumbnails[lessonId] = thumbValue;
+      saveLocalFallback();
+
+      if (useFirebase && currentAuthUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lesson_meta', lessonId), {
+            thumbnail: thumbValue,
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (err) { console.error(err); }
+      }
+
+      showToast(thumbValue ? '썸네일이 적용되었습니다.' : '기본 썸네일로 변경되었습니다.', 'success');
+      renderAllViews();
+    };
+
+    window.saveLessonCustomMeta = async function (lessonId) {
+      const goalVal = document.getElementById(`edit-goal-${lessonId}`).value.trim();
+      const summaryVal = document.getElementById(`edit-summary-${lessonId}`).value.trim();
+      state.lessonCustomMeta[lessonId] = { goal: goalVal, summary: summaryVal };
+      saveLocalFallback();
+
+      if (useFirebase && currentAuthUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lesson_meta', lessonId), {
+            goal: goalVal,
+            summary: summaryVal,
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (err) { console.error(err); }
+      }
+
+      showToast('저장되었습니다.', 'success');
+      renderLessonDetail(lessonId);
+    };
+
+    // 차시 상세 페이지 렌더링 (썸네일 클릭 시 진입)
+    function renderLessonDetail(lessonId) {
+      const lesson = CURRICULUM_LESSONS.find(l => l.id === lessonId);
+      if (!lesson) return;
+
+      document.getElementById('lessons-materials-container').classList.add('hidden');
+      const container = document.getElementById('lesson-detail-view');
+      container.classList.remove('hidden');
+
+      const isTeacher = state.currentUser?.role === 'teacher';
+      const isElec = lesson.chapter === 'elec';
+      const isVisible = state.lessonVisibility[lesson.id];
+      const thumbUrl = state.lessonThumbnails[lesson.id];
+      const meta = getLessonMeta(lesson);
+
+      const lessonMaterials = state.resources.filter(r => r.category === 'material' && r.lessonId === lesson.id);
+      const lessonWorksheets = state.resources.filter(r => r.category === 'worksheet' && r.lessonId === lesson.id);
+
+      const idx = CURRICULUM_LESSONS.findIndex(l => l.id === lessonId);
+      const prevLesson = idx > 0 ? CURRICULUM_LESSONS[idx - 1] : null;
+      const nextLesson = idx < CURRICULUM_LESSONS.length - 1 ? CURRICULUM_LESSONS[idx + 1] : null;
+
+      container.innerHTML = `
+        <!-- 상단 목록 복귀 & 이전/다음 차시 네비게이션 -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button onclick="closeLessonDetail()" class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white hover:bg-cream-100 text-ink-900 border border-cream-200 soft-shadow text-xs font-bold transition cursor-pointer">
+            <i class="fa-solid fa-arrow-left text-peach-500"></i>
+            <span>차시 목록</span>
+          </button>
+
+          <div class="flex items-center gap-1.5">
+            ${prevLesson ? `
+              <button onclick="openLessonDetail('${prevLesson.id}')" class="px-3.5 py-2 rounded-2xl bg-white hover:bg-cream-100 text-ink-700 border border-cream-200 text-xs font-bold transition cursor-pointer">
+                <i class="fa-solid fa-chevron-left mr-1"></i>${prevLesson.periodLabel}
+              </button>
+            ` : ''}
+            ${nextLesson ? `
+              <button onclick="openLessonDetail('${nextLesson.id}')" class="px-3.5 py-2 rounded-2xl bg-white hover:bg-cream-100 text-ink-700 border border-cream-200 text-xs font-bold transition cursor-pointer">
+                ${nextLesson.periodLabel}<i class="fa-solid fa-chevron-right ml-1"></i>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- 차시 히어로 카드 (썸네일 + 학습 목표 + 핵심 개념) -->
+        <div class="bg-white rounded-3xl border border-cream-200 soft-shadow overflow-hidden">
+          <div class="grid grid-cols-1 lg:grid-cols-12">
+            
+            <!-- 좌측 16:9 썸네일 -->
+            <div class="lg:col-span-5 bg-cream-100 relative aspect-video lg:aspect-auto lg:min-h-[240px] flex items-center justify-center overflow-hidden border-b lg:border-b-0 lg:border-r border-cream-200">
+              ${thumbUrl ? `
+                <img src="${thumbUrl}" alt="${lesson.title}" class="w-full h-full object-cover" />
+              ` : `
+                <div class="w-full h-full bg-gradient-to-br ${lesson.pastelBg} flex flex-col items-center justify-center p-6 text-center">
+                  <div class="w-16 h-16 rounded-2xl bg-white/80 flex items-center justify-center text-3xl ${lesson.pastelIcon} shadow-xs">
+                    <i class="fa-solid ${lesson.icon}"></i>
+                  </div>
+                </div>
+              `}
+            </div>
+
+            <!-- 우측 학습 목표 & 핵심 개념 -->
+            <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-5">
+              <div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${isElec ? 'bg-sage-100 text-sage-700' : 'bg-butter-100 text-butter-700'}">
+                      ${lesson.periodLabel}
+                    </span>
+                    <span class="text-xs font-semibold text-ink-500">${lesson.pages}</span>
+                  </div>
+
+                  ${isTeacher ? `
+                    <button onclick="toggleLessonVisibility('${lesson.id}')" class="px-3 py-1 rounded-xl text-xs font-bold border transition cursor-pointer ${isVisible ? 'bg-sage-50 text-sage-700 border-sage-200' : 'bg-peach-50 text-peach-700 border-peach-200'}">
+                      ${isVisible ? '공개 중' : '비공개'}
+                    </button>
+                  ` : ''}
+                </div>
+
+                <p class="text-xs font-bold text-ink-500 mb-1">${lesson.subChapterTitle}</p>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-ink-900 tracking-tight">${lesson.title}</h2>
+              </div>
+
+              <!-- 학습 목표 & 핵심 개념 -->
+              <div class="space-y-3">
+                <div class="rounded-2xl bg-sage-50/70 border border-sage-200/70 p-4">
+                  <div class="text-xs font-extrabold text-sage-700 mb-1">학습 목표</div>
+                  <p class="text-sm font-semibold text-ink-900 leading-relaxed">${meta.goal}</p>
+                </div>
+
+                <div class="rounded-2xl bg-cream-100/80 border border-cream-200 p-4">
+                  <div class="text-xs font-extrabold text-ink-700 mb-1">핵심 개념</div>
+                  <p class="text-sm text-ink-700 leading-relaxed whitespace-pre-line">${meta.summary}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 교사 전용 설정 패널 -->
+          ${isTeacher ? `
+            <div class="bg-cream-50 border-t border-cream-200 p-6 space-y-4">
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- 썸네일 이미지 설정 -->
+                <div class="bg-white rounded-2xl p-4 border border-cream-200 space-y-2.5">
+                  <span class="block text-xs font-extrabold text-ink-700">썸네일 이미지</span>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <label class="px-3.5 py-2 rounded-xl bg-peach-500 hover:bg-peach-600 text-white text-xs font-bold cursor-pointer transition inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-image"></i>
+                      <span>이미지 선택</span>
+                      <input type="file" accept="image/*" onchange="handleLessonThumbnailFile('${lesson.id}', this)" class="hidden" />
+                    </label>
+                    ${thumbUrl ? `
+                      <button onclick="saveLessonThumbnail('${lesson.id}', '')" class="px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-ink-700 text-xs font-bold transition cursor-pointer">
+                        초기화
+                      </button>
+                    ` : ''}
+                  </div>
+                  <div class="flex gap-2">
+                    <input type="url" id="thumb-url-input-${lesson.id}" placeholder="이미지 URL"
+                      class="flex-1 rounded-xl border border-cream-300 px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-peach-500" />
+                    <button onclick="handleLessonThumbnailUrl('${lesson.id}')" class="px-3 py-1.5 rounded-xl bg-ink-900 text-white text-xs font-bold cursor-pointer">
+                      적용
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 학습목표 & 핵심개념 수정 -->
+                <div class="bg-white rounded-2xl p-4 border border-cream-200 space-y-2">
+                  <input type="text" id="edit-goal-${lesson.id}" value="${meta.goal.replace(/"/g, '&quot;')}" placeholder="학습 목표"
+                    class="w-full rounded-xl border border-cream-300 px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-peach-500" />
+                  <textarea id="edit-summary-${lesson.id}" rows="2" placeholder="핵심 개념"
+                    class="w-full rounded-xl border border-cream-300 px-3 py-1.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-peach-500">${meta.summary}</textarea>
+                  <div class="flex justify-end">
+                    <button onclick="saveLessonCustomMeta('${lesson.id}')" class="px-3.5 py-1.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold cursor-pointer">
+                      저장
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 해당 차시 수업 자료 -->
+        <div class="bg-white rounded-3xl p-6 border border-cream-200 soft-shadow space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-ink-900">수업 자료 (${lessonMaterials.length})</h3>
+            ${isTeacher ? `
+              <button onclick="closeLessonDetail(); setTimeout(() => quickSelectLessonForUpload('material', '${lesson.id}'), 80);" class="px-3.5 py-1.5 rounded-xl bg-peach-500 hover:bg-peach-600 text-white text-xs font-bold transition cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i>자료 추가
+              </button>
+            ` : ''}
+          </div>
+
+          ${lessonMaterials.length === 0 ? `
+            <div class="rounded-2xl border border-dashed border-cream-300 bg-cream-50 py-8 text-center text-xs text-ink-400">
+              등록된 수업 자료가 없습니다.
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${lessonMaterials.map(item => renderResourceCard(item, isTeacher)).join('')}
+            </div>
+          `}
+        </div>
+
+        <!-- 해당 차시 학습지 -->
+        <div class="bg-white rounded-3xl p-6 border border-cream-200 soft-shadow space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-ink-900">학습지 (${lessonWorksheets.length})</h3>
+            ${isTeacher ? `
+              <button onclick="switchTab('worksheet'); setTimeout(() => quickSelectLessonForUpload('worksheet', '${lesson.id}'), 80);" class="px-3.5 py-1.5 rounded-xl bg-lavender-100 hover:bg-lavender-600 hover:text-white text-lavender-600 text-xs font-bold transition cursor-pointer">
+                <i class="fa-solid fa-plus mr-1"></i>학습지 추가
+              </button>
+            ` : ''}
+          </div>
+
+          ${lessonWorksheets.length === 0 ? `
+            <div class="rounded-2xl border border-dashed border-cream-300 bg-cream-50 py-8 text-center text-xs text-ink-400">
+              등록된 학습지가 없습니다.
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              ${lessonWorksheets.map(item => renderResourceCard(item, isTeacher)).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    window.quickSelectLessonForUpload = function (category, lessonId) {
+      const prefix = category === 'material' ? 'mat' : 'ws';
+      const select = document.getElementById(`${prefix}-lesson-id`);
+      if (select) {
+        select.value = lessonId;
+        select.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        select.focus();
+      }
+    };
+
+    window.setChapterFilter = function (chap) {
+      state.chapterFilter = chap;
+      state.subChapterFilter = 'all';
+      state.selectedLessonId = null;
+
+      document.querySelectorAll('.chap-filter-btn').forEach(btn => {
+        btn.classList.remove('bg-peach-500', 'text-white');
+        btn.classList.add('bg-cream-100', 'text-ink-700');
+      });
+      const active = document.getElementById(`chap-btn-${chap}`);
+      if (active) {
+        active.classList.remove('bg-cream-100', 'text-ink-700');
+        active.classList.add('bg-peach-500', 'text-white');
+      }
+
+      renderSubChapterChips();
+      renderAllViews();
+    };
+
+    window.setSubChapterFilter = function (subId) {
+      state.subChapterFilter = subId;
+      state.selectedLessonId = null;
+      renderSubChapterChips();
+      renderAllViews();
+    };
+
+    function renderSubChapterChips() {
+      const container = document.getElementById('subchapter-chips');
+      if (!container) return;
+
+      const subMap = new Map();
+      CURRICULUM_LESSONS.forEach(l => {
+        if (state.chapterFilter === 'all' || l.chapter === state.chapterFilter) {
+          if (!subMap.has(l.subChapterId)) {
+            subMap.set(l.subChapterId, l.subChapterTitle);
+          }
+        }
+      });
+
+      let html = `
+        <button onclick="setSubChapterFilter('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${state.subChapterFilter === 'all' ? 'bg-ink-900 text-white' : 'bg-cream-100 text-ink-700 hover:bg-cream-200'}">
+          전체
+        </button>
+      `;
+
+      subMap.forEach((title, id) => {
+        const isActive = state.subChapterFilter === id;
+        html += `
+          <button onclick="setSubChapterFilter('${id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${isActive ? 'bg-ink-900 text-white' : 'bg-cream-100 text-ink-700 hover:bg-cream-200'}">
+            ${title}
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    window.setWsChapterFilter = function (chap) {
+      state.wsChapterFilter = chap;
+      document.querySelectorAll('.ws-chap-btn').forEach(btn => {
+        btn.classList.remove('bg-peach-500', 'text-white');
+        btn.classList.add('bg-cream-100', 'text-ink-700');
+      });
+      const active = document.getElementById(`ws-chap-${chap}`);
+      if (active) {
+        active.classList.remove('bg-cream-100', 'text-ink-700');
+        active.classList.add('bg-peach-500', 'text-white');
+      }
+      renderLessonsList('worksheet');
+    };
+
+    window.toggleLessonVisibility = async function (lessonId) {
+      const newVal = !state.lessonVisibility[lessonId];
+      state.lessonVisibility[lessonId] = newVal;
+      saveLocalFallback();
+
+      if (useFirebase && currentAuthUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'lesson_visibility', lessonId), {
+            visible: newVal,
+            updatedAt: Date.now()
+          }, { merge: true });
+        } catch (err) { console.error(err); }
+      }
+
+      showToast(newVal ? '공개로 전환되었습니다.' : '비공개로 전환되었습니다.', 'info');
+      renderAllViews();
+    };
+
+    window.toggleUploadFields = function (prefix) {
+      const type = document.getElementById(`${prefix}-type`).value;
+      const fileBox = document.getElementById(`${prefix}-file-box`);
+      const linkBox = document.getElementById(`${prefix}-link-box`);
+
+      if (type === 'file') {
+        fileBox.classList.remove('hidden');
+        linkBox.classList.add('hidden');
+      } else if (type === 'link') {
+        fileBox.classList.add('hidden');
+        linkBox.classList.remove('hidden');
+      } else {
+        fileBox.classList.add('hidden');
+        linkBox.classList.add('hidden');
+      }
+    };
+
+    async function handleResourceUpload(e, category) {
+      e.preventDefault();
+      const prefix = category === 'material' ? 'mat' : 'ws';
+      const lessonId = document.getElementById(`${prefix}-lesson-id`).value;
+      const type = document.getElementById(`${prefix}-type`).value;
+      const title = document.getElementById(`${prefix}-title`).value.trim();
+      const desc = document.getElementById(`${prefix}-desc-input`).value.trim();
+
+      if (!title) return;
+
+      const id = `${category}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const item = {
+        id,
+        category,
+        lessonId,
+        type,
+        title,
+        desc,
+        createdAt: Date.now(),
+        dateStr: new Date().toLocaleDateString('ko-KR')
+      };
+
+      if (type === 'file') {
+        const fileInput = document.getElementById(`${prefix}-file-input`);
+        if (!fileInput.files || fileInput.files.length === 0) {
+          showToast('파일을 선택해 주세요.', 'warning');
+          return;
+        }
+        const file = fileInput.files[0];
+        item.fileName = file.name;
+        item.fileType = file.type;
+        item.fileSize = file.size;
+        await saveFileBlob(id, file);
+      } else if (type === 'link') {
+        const url = document.getElementById(`${prefix}-url-input`).value.trim();
+        if (!url) {
+          showToast('링크를 입력해 주세요.', 'warning');
+          return;
+        }
+        item.url = url;
+      }
+
+      state.resources.unshift(item);
+      saveLocalFallback();
+
+      if (useFirebase && currentAuthUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'class_resources', id), item);
+        } catch (err) { console.error(err); }
+      }
+
+      document.getElementById(`${prefix}-title`).value = '';
+      document.getElementById(`${prefix}-desc-input`).value = '';
+      if (type === 'file') document.getElementById(`${prefix}-file-input`).value = '';
+      if (type === 'link') document.getElementById(`${prefix}-url-input`).value = '';
+
+      renderAllViews();
+      showToast('등록되었습니다.', 'success');
+    }
+
+    document.getElementById('material-upload-form').addEventListener('submit', (e) => handleResourceUpload(e, 'material'));
+    document.getElementById('worksheet-upload-form').addEventListener('submit', (e) => handleResourceUpload(e, 'worksheet'));
+
+    window.openResourceItem = async function (resId) {
+      const item = state.resources.find(r => r.id === resId);
+      if (!item) return;
+
+      if (item.type === 'link') {
+        window.open(item.url, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      const modal = document.getElementById('preview-modal');
+      const titleEl = document.getElementById('preview-modal-title');
+      const bodyEl = document.getElementById('preview-modal-body');
+      const footerEl = document.getElementById('preview-modal-footer');
+
+      titleEl.textContent = item.title;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      if (item.type === 'note') {
+        bodyEl.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 border border-cream-200 space-y-2">
+            <div class="text-xs font-bold text-ink-400">${item.dateStr}</div>
+            <p class="text-sm sm:text-base text-ink-900 whitespace-pre-line leading-relaxed">${item.desc || ''}</p>
+          </div>
+        `;
+        footerEl.innerHTML = `<button onclick="closePreviewModal()" class="px-4 py-2 rounded-xl bg-ink-900 text-white text-xs font-bold cursor-pointer">닫기</button>`;
+        return;
+      }
+
+      try {
+        const record = await getFileBlob(item.id);
+        if (!record || !record.blob) {
+          bodyEl.innerHTML = `<div class="text-center py-10 text-ink-500 text-sm font-semibold">파일을 찾을 수 없습니다.</div>`;
+          footerEl.innerHTML = `<button onclick="closePreviewModal()" class="px-4 py-2 rounded-xl bg-ink-900 text-white text-xs font-bold cursor-pointer">닫기</button>`;
+          return;
+        }
+
+        const blobUrl = URL.createObjectURL(record.blob);
+        const fType = record.type || '';
+
+        if (fType.startsWith('image/')) {
+          bodyEl.innerHTML = `<img src="${blobUrl}" alt="${item.fileName}" class="max-w-full mx-auto rounded-xl" />`;
+        } else if (fType === 'application/pdf') {
+          bodyEl.innerHTML = `<iframe src="${blobUrl}" class="w-full h-[60vh] rounded-xl border border-cream-200"></iframe>`;
+        } else {
+          bodyEl.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 border border-cream-200 text-center space-y-3">
+              <div class="w-12 h-12 rounded-2xl bg-peach-50 text-peach-600 flex items-center justify-center text-xl mx-auto">
+                <i class="fa-solid fa-file-arrow-down"></i>
+              </div>
+              <h4 class="text-base font-extrabold text-ink-900">${item.fileName}</h4>
+              <p class="text-xs text-ink-500">${formatBytes(item.fileSize)}</p>
+              ${item.desc ? `<p class="text-xs text-ink-700 bg-cream-50 p-3 rounded-xl">${item.desc}</p>` : ''}
+            </div>
+          `;
+        }
+
+        footerEl.innerHTML = `
+          <a href="${blobUrl}" download="${item.fileName || 'download'}" class="px-4 py-2 rounded-xl bg-peach-500 hover:bg-peach-600 text-white text-xs font-bold inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-download"></i>
+            <span>다운로드</span>
+          </a>
+          <button onclick="closePreviewModal()" class="px-4 py-2 rounded-xl bg-ink-900 text-white text-xs font-bold cursor-pointer">닫기</button>
+        `;
+      } catch (err) {
+        bodyEl.innerHTML = `<p class="text-center text-peach-600 text-sm py-6">오류가 발생했습니다.</p>`;
+        footerEl.innerHTML = `<button onclick="closePreviewModal()" class="px-4 py-2 rounded-xl bg-ink-900 text-white text-xs font-bold cursor-pointer">닫기</button>`;
+      }
+    };
+
+    window.confirmDeleteResource = function (resId) {
+      openConfirmModal('삭제', '이 항목을 삭제하시겠습니까?', async () => {
+        state.resources = state.resources.filter(r => r.id !== resId);
+        saveLocalFallback();
+        try { await deleteFileBlob(resId); } catch (e) { /* 무시 */ }
+        if (useFirebase && currentAuthUser) {
+          try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'class_resources', resId)); } catch (e) { /* 무시 */ }
+        }
+        renderAllViews();
+        showToast('삭제되었습니다.', 'info');
+      });
+    };
+
+    function renderResourceCard(item, isTeacher) {
+      const typeConfig = {
+        file: { icon: 'fa-file-arrow-down', badge: '파일', color: 'bg-sage-50 text-sage-700 border-sage-200' },
+        link: { icon: 'fa-link', badge: '링크', color: 'bg-butter-50 text-butter-700 border-butter-200' },
+        note: { icon: 'fa-note-sticky', badge: '메모', color: 'bg-peach-50 text-peach-700 border-peach-200' }
+      }[item.type] || { icon: 'fa-file', badge: '자료', color: 'bg-cream-100 text-ink-700 border-cream-200' };
+
+      return `
+        <div class="rounded-2xl border border-cream-200 bg-cream-50/70 hover:bg-white p-4 transition flex items-center justify-between gap-3">
+          <div onclick="openResourceItem('${item.id}')" class="flex-1 min-w-0 cursor-pointer">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${typeConfig.color}">
+                ${typeConfig.badge}
+              </span>
+              <span class="text-[11px] text-ink-400">${item.dateStr || ''}</span>
+            </div>
+            <h5 class="text-sm font-extrabold text-ink-900 hover:text-peach-600 truncate">${item.title}</h5>
+            ${item.fileName ? `<p class="text-[11px] text-ink-500 mt-0.5 truncate">${item.fileName} (${formatBytes(item.fileSize)})</p>` : ''}
+            ${item.desc ? `<p class="text-xs text-ink-500 mt-1 line-clamp-1">${item.desc}</p>` : ''}
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="openResourceItem('${item.id}')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-peach-50 text-ink-900 border border-cream-200 text-xs font-bold transition cursor-pointer">
+              열기
+            </button>
+            ${isTeacher ? `
+              <button onclick="confirmDeleteResource('${item.id}')" class="p-1.5 rounded-xl text-peach-600 hover:bg-peach-50 transition cursor-pointer">
+                <i class="fa-solid fa-trash-can text-xs"></i>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLessonsList(category) {
+      const isMaterial = category === 'material';
+      const container = document.getElementById(isMaterial ? 'lessons-materials-container' : 'lessons-worksheets-container');
+      if (!container) return;
+
+      const isTeacher = state.currentUser?.role === 'teacher';
+      const chapFilter = isMaterial ? state.chapterFilter : state.wsChapterFilter;
+      const subFilter = isMaterial ? state.subChapterFilter : 'all';
+
+      const filteredLessons = CURRICULUM_LESSONS.filter(lesson => {
+        if (!isTeacher && !state.lessonVisibility[lesson.id]) return false;
+        if (chapFilter !== 'all' && lesson.chapter !== chapFilter) return false;
+        if (subFilter !== 'all' && lesson.subChapterId !== subFilter) return false;
+        return true;
+      });
+
+      if (filteredLessons.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-12 text-center border border-cream-200 text-ink-400">
+            <p class="font-bold text-sm">표시할 차시가 없습니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const grouped = [];
+      filteredLessons.forEach(lesson => {
+        let group = grouped.find(g => g.subChapterId === lesson.subChapterId);
+        if (!group) {
+          group = {
+            chapter: lesson.chapter,
+            chapterTitle: lesson.chapterTitle,
+            subChapterId: lesson.subChapterId,
+            subChapterTitle: lesson.subChapterTitle,
+            lessons: []
+          };
+          grouped.push(group);
+        }
+        group.lessons.push(lesson);
+      });
+
+      // [수업 자료 탭] -> 깔끔한 파스텔 격자형(Grid) 카드
+      if (isMaterial) {
+        container.innerHTML = grouped.map(group => {
+          const isElec = group.chapter === 'elec';
+          const tagStyle = isElec ? 'bg-sage-100 text-sage-700' : 'bg-butter-100 text-butter-700';
+
+          return `
+            <div class="space-y-4">
+              <!-- 소단원 헤더 -->
+              <div class="flex items-center gap-2.5 px-1">
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl ${tagStyle}">${group.chapterTitle}</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-ink-900">${group.subChapterTitle}</h3>
+              </div>
+
+              <!-- 격자형 차시 그리드 -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                ${group.lessons.map(lesson => {
+                  const isVisible = state.lessonVisibility[lesson.id];
+                  const matCount = state.resources.filter(r => r.category === 'material' && r.lessonId === lesson.id).length;
+                  const wsCount = state.resources.filter(r => r.category === 'worksheet' && r.lessonId === lesson.id).length;
+                  const thumbUrl = state.lessonThumbnails[lesson.id];
+
+                  return `
+                    <article class="group bg-white rounded-3xl border ${isVisible ? 'border-cream-200 hover:border-peach-200' : 'border-cream-300 opacity-70'} soft-shadow soft-shadow-hover transition-all duration-200 flex flex-col overflow-hidden">
+                      
+                      <!-- 16:9 썸네일 영역 -->
+                      <div onclick="openLessonDetail('${lesson.id}')" class="relative aspect-video w-full overflow-hidden bg-cream-100 cursor-pointer border-b border-cream-200/60">
+                        ${thumbUrl ? `
+                          <img src="${thumbUrl}" alt="${lesson.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                        ` : `
+                          <div class="w-full h-full bg-gradient-to-br ${lesson.pastelBg} flex items-center justify-center">
+                            <div class="w-13 h-13 rounded-2xl bg-white/80 flex items-center justify-center text-2xl ${lesson.pastelIcon} group-hover:scale-110 transition-transform">
+                              <i class="fa-solid ${lesson.icon}"></i>
+                            </div>
+                          </div>
+                        `}
+
+                        <!-- 좌상단 차시 배지 -->
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-white/90 text-ink-900 backdrop-blur-xs">
+                          ${lesson.periodLabel}
+                        </span>
+
+                        ${!isVisible ? `
+                          <span class="absolute top-3 right-3 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-peach-100 text-peach-700">
+                            비공개
+                          </span>
+                        ` : ''}
+                      </div>
+
+                      <!-- 카드 본문 -->
+                      <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div onclick="openLessonDetail('${lesson.id}')" class="cursor-pointer">
+                          <span class="text-[11px] font-semibold text-ink-400">${lesson.pages}</span>
+                          <h4 class="text-sm sm:text-base font-extrabold text-ink-900 group-hover:text-peach-600 transition-colors leading-snug mt-0.5 line-clamp-2">
+                            ${lesson.title}
+                          </h4>
+                        </div>
+
+                        <!-- 하단 미니멀 카운트 & 교사 버튼 -->
+                        <div class="pt-2.5 border-t border-cream-200/70 flex items-center justify-between gap-2">
+                          <div onclick="openLessonDetail('${lesson.id}')" class="flex items-center gap-1.5 cursor-pointer">
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-cream-100 text-ink-700">자료 ${matCount}</span>
+                            <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-cream-100 text-ink-700">학습지 ${wsCount}</span>
+                          </div>
+
+                          ${isTeacher ? `
+                            <div class="flex items-center gap-1">
+                              <button onclick="toggleLessonVisibility('${lesson.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${isVisible ? 'bg-sage-50 text-sage-700 border-sage-200' : 'bg-peach-50 text-peach-700 border-peach-200'}">
+                                ${isVisible ? '공개' : '숨김'}
+                              </button>
+                            </div>
+                          ` : `
+                            <button onclick="openLessonDetail('${lesson.id}')" class="w-7 h-7 rounded-full bg-cream-100 group-hover:bg-peach-500 group-hover:text-white text-ink-500 flex items-center justify-center text-xs transition cursor-pointer">
+                              <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                          `}
+                        </div>
+                      </div>
+
+                    </article>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      // [학습지 탭] -> 깔끔한 차시별 학습지 카드
+      container.innerHTML = grouped.map(group => {
+        const isElec = group.chapter === 'elec';
+        const tagStyle = isElec ? 'bg-sage-100 text-sage-700' : 'bg-butter-100 text-butter-700';
+
+        return `
+          <div class="space-y-3.5">
+            <div class="flex items-center gap-2.5 px-1">
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl ${tagStyle}">${group.chapterTitle}</span>
+              <h3 class="text-base sm:text-lg font-extrabold text-ink-900">${group.subChapterTitle}</h3>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${group.lessons.map(lesson => {
+                const isVisible = state.lessonVisibility[lesson.id];
+                const lessonItems = state.resources.filter(r => r.category === 'worksheet' && r.lessonId === lesson.id);
+
+                return `
+                  <div class="bg-white rounded-3xl p-5 border ${isVisible ? 'border-cream-200' : 'border-cream-300 opacity-70'} soft-shadow flex flex-col justify-between gap-3">
+                    <div class="flex items-start justify-between gap-2 pb-3 border-b border-cream-200/70">
+                      <div>
+                        <div class="flex items-center gap-2">
+                          <span class="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold ${isElec ? 'bg-sage-100 text-sage-700' : 'bg-butter-100 text-butter-700'}">
+                            ${lesson.periodLabel}
+                          </span>
+                          <span class="text-[11px] font-semibold text-ink-400">${lesson.pages}</span>
+                        </div>
+                        <h4 class="text-sm sm:text-base font-extrabold text-ink-900 mt-1.5">${lesson.title}</h4>
+                      </div>
+
+                      ${isTeacher ? `
+                        <button onclick="quickSelectLessonForUpload('worksheet', '${lesson.id}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-lavender-50 hover:bg-lavender-600 hover:text-white text-lavender-600 transition cursor-pointer shrink-0">
+                          <i class="fa-solid fa-plus"></i>
+                        </button>
+                      ` : ''}
+                    </div>
+
+                    <div>
+                      ${lessonItems.length === 0 ? `
+                        <div class="rounded-2xl border border-dashed border-cream-300 bg-cream-50 py-4 text-center text-xs text-ink-400">
+                          등록된 학습지 없음
+                        </div>
+                      ` : `
+                        <div class="space-y-2">
+                          ${lessonItems.map(item => renderResourceCard(item, isTeacher)).join('')}
+                        </div>
+                      `}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 10. 질문 게시판 (Q&A) 처리
+    // =========================================================================
+    document.getElementById('qna-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const lessonId = document.getElementById('qna-lesson-select').value;
+      const content = document.getElementById('qna-content').value.trim();
+      if (!content) return;
+
+      const lesson = CURRICULUM_LESSONS.find(l => l.id === lessonId);
+      const lessonLabel = lesson ? `${lesson.periodLabel} · ${lesson.title}` : '질문';
+      const id = `qna-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
+      const newQuestion = {
+        id,
+        lessonId,
+        lessonLabel,
+        author: state.currentUser?.displayName || '학생',
+        authorId: state.currentUser?.id || 'anonymous',
+        content,
+        answer: '',
+        isFaq: false,
+        time: getCurrentTimeStr(),
+        createdAt: Date.now()
+      };
+
+      state.questions.unshift(newQuestion);
+      saveLocalFallback();
+
+      if (useFirebase && currentAuthUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'questions', id), newQuestion);
+        } catch (err) { console.error(err); }
+      }
+
+      document.getElementById('qna-content').value = '';
+      renderQna();
+      renderDashboard();
+      showToast('질문이 등록되었습니다.', 'success');
+    });
+
+    window.filterQna = function (type) {
+      state.qnaFilter = type;
+      document.querySelectorAll('.qna-filter-btn').forEach(btn => {
+        btn.classList.remove('bg-peach-500', 'text-white');
+        btn.classList.add('bg-cream-100', 'text-ink-700');
+      });
+      const target = document.getElementById(`qna-filter-${type}`);
+      target.classList.remove('bg-cream-100', 'text-ink-700');
+      target.classList.add('bg-peach-500', 'text-white');
+      renderQna();
+    };
+
+    window.submitTeacherAnswer = async function (qnaId) {
+      const input = document.getElementById(`answer-input-${qnaId}`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+
+      const item = state.questions.find(q => q.id === qnaId);
+      if (item) {
+        item.answer = text;
+        saveLocalFallback();
+
+        if (useFirebase && currentAuthUser) {
+          try {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'questions', qnaId), { answer: text });
+          } catch (e) { /* 무시 */ }
+        }
+
+        renderQna();
+        renderDashboard();
+        showToast('답변이 등록되었습니다.', 'success');
+      }
+    };
+
+    window.toggleFaqPin = async function (qnaId) {
+      const item = state.questions.find(q => q.id === qnaId);
+      if (item) {
+        item.isFaq = !item.isFaq;
+        saveLocalFallback();
+
+        if (useFirebase && currentAuthUser) {
+          try {
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'questions', qnaId), { isFaq: item.isFaq });
+          } catch (e) { /* 무시 */ }
+        }
+
+        renderQna();
+      }
+    };
+
+    window.confirmDeleteQuestion = function (qnaId) {
+      openConfirmModal('삭제', '이 질문을 삭제하시겠습니까?', async () => {
+        state.questions = state.questions.filter(q => q.id !== qnaId);
+        saveLocalFallback();
+        if (useFirebase && currentAuthUser) {
+          try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'questions', qnaId)); } catch (e) { /* 무시 */ }
+        }
+        renderQna();
+        renderDashboard();
+        showToast('삭제되었습니다.', 'info');
+      });
+    };
+
+    function renderQna() {
+      const container = document.getElementById('qna-list-container');
+      const isTeacher = state.currentUser?.role === 'teacher';
+
+      document.getElementById('qna-badge').textContent = state.questions.length;
+      document.getElementById('qna-total-count').textContent = state.questions.length;
+
+      let list = [...state.questions];
+      if (state.qnaFilter === 'faq') list = list.filter(q => q.isFaq);
+      if (state.qnaFilter === 'unanswered') list = list.filter(q => !q.answer);
+
+      list.sort((a, b) => (b.isFaq === a.isFaq ? 0 : b.isFaq ? 1 : -1));
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-10 text-center border border-cream-200 text-ink-400">
+            <p class="font-bold text-sm">등록된 질문이 없습니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(q => `
+        <div class="bg-white rounded-3xl p-5 sm:p-6 soft-shadow border ${q.isFaq ? 'border-butter-200 bg-butter-50/30' : 'border-cream-200'}">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex flex-wrap items-center gap-2">
+              ${q.isFaq ? '<span class="text-[11px] font-extrabold bg-butter-100 text-butter-700 px-2.5 py-0.5 rounded-full">FAQ</span>' : ''}
+              <span class="text-xs font-bold text-sage-700 bg-sage-50 px-2.5 py-0.5 rounded-lg">${q.lessonLabel}</span>
+              <span class="text-xs font-bold text-ink-700">${q.author}</span>
+              <span class="text-[11px] text-ink-400">${q.time}</span>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              ${q.answer
+                ? '<span class="text-[11px] font-bold bg-sage-100 text-sage-700 px-2.5 py-0.5 rounded-full">답변 완료</span>'
+                : '<span class="text-[11px] font-bold bg-peach-100 text-peach-700 px-2.5 py-0.5 rounded-full">대기</span>'}
+              ${isTeacher ? `
+                <button onclick="toggleFaqPin('${q.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-cream-200 hover:bg-cream-100 text-ink-700 cursor-pointer">
+                  ${q.isFaq ? '해제' : 'FAQ'}
+                </button>
+                <button onclick="confirmDeleteQuestion('${q.id}')" class="text-[11px] font-bold px-2 py-1 rounded-lg text-peach-600 hover:bg-peach-50 cursor-pointer">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+
+          <p class="text-sm sm:text-base font-semibold text-ink-900 leading-relaxed mb-4 whitespace-pre-line">Q. ${q.content}</p>
+
+          ${q.answer ? `
+            <div class="bg-sage-50/80 border border-sage-200/70 rounded-2xl p-4 text-xs sm:text-sm text-ink-900 leading-relaxed">
+              <div class="font-extrabold text-sage-700 mb-1">선생님 답변</div>
+              <p class="whitespace-pre-line">${q.answer}</p>
+            </div>
+          ` : ''}
+
+          ${isTeacher ? `
+            <div class="mt-3 pt-3 border-t border-cream-200 flex gap-2">
+              <input type="text" id="answer-input-${q.id}" value="${q.answer || ''}" placeholder="답변 입력"
+                class="flex-1 rounded-xl border border-cream-300 bg-white px-3.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-sage-600" />
+              <button onclick="submitTeacherAnswer('${q.id}')" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold shrink-0 transition cursor-pointer">
+                등록
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 11. 교사용 학생 접속 현황
+    // =========================================================================
+    window.renderDashboard = function () {
+      const classFilter = document.getElementById('dashboard-class-filter').value;
+      const logs = classFilter === 'all'
+        ? state.attendanceLogs
+        : state.attendanceLogs.filter(s => s.classNum === classFilter);
+
+      const visibleCount = Object.values(state.lessonVisibility).filter(Boolean).length;
+      const matCount = state.resources.filter(r => r.category === 'material').length;
+      const wsCount = state.resources.filter(r => r.category === 'worksheet').length;
+      const unansweredCount = state.questions.filter(q => !q.answer).length;
+
+      document.getElementById('kpi-total-students').textContent = state.attendanceLogs.length;
+      document.getElementById('kpi-visible-lessons').textContent = visibleCount;
+      document.getElementById('kpi-total-files').textContent = state.resources.length;
+      document.getElementById('kpi-mat-count').textContent = matCount;
+      document.getElementById('kpi-ws-count').textContent = wsCount;
+      document.getElementById('kpi-question-count').textContent = state.questions.length;
+      document.getElementById('kpi-unanswered-count').textContent = unansweredCount;
+
+      const tbody = document.getElementById('student-logs-tbody');
+      if (logs.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-10 text-center text-ink-400 text-sm font-semibold">
+              접속한 학생이 없습니다.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = logs.map(s => {
+        const qCount = state.questions.filter(q => q.authorId === s.id).length;
+        return `
+          <tr class="hover:bg-cream-50 transition">
+            <td class="py-3.5 px-4 font-extrabold text-ink-900">
+              <span class="inline-flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-sage-600"></span>
+                2학년 ${s.classNum}반 ${s.studentNum}번
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-xs font-semibold text-ink-500">${s.loginTime}</td>
+            <td class="py-3.5 px-4">
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-sage-50 text-sage-700 border border-sage-200">
+                ${s.status}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 font-bold text-ink-700">${qCount}건</td>
+          </tr>
+        `;
+      }).join('');
+    };
+
+    window.exportStudentsCSV = function () {
+      const headers = ['학년', '반', '번호', '입장시각', '활동상태', '질문수'];
+      const rows = state.attendanceLogs.map(s => {
+        const qCount = state.questions.filter(q => q.authorId === s.id).length;
+        return ['2학년', `${s.classNum}반`, `${s.studentNum}번`, s.loginTime, s.status, `${qCount}건`];
+      });
+
+      const csvContent = '\uFEFF' + [headers, ...rows].map(e => e.join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', '중2과학_전기와자기_출석현황.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('출석부가 다운로드되었습니다.', 'success');
+    };
+
+    window.confirmResetLogs = function () {
+      openConfirmModal(
+        '기록 초기화',
+        '학생 접속 기록을 모두 초기화하시겠습니까?',
+        async () => {
+          const oldLogs = [...state.attendanceLogs];
+          state.attendanceLogs = [];
+          saveLocalFallback();
+
+          if (useFirebase && currentAuthUser) {
+            for (const item of oldLogs) {
+              try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'attendance', item.id));
+              } catch (e) { /* 무시 */ }
+            }
+          }
+
+          renderDashboard();
+          showToast('초기화되었습니다.', 'info');
+        }
+      );
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initStorageAndSync();
+    });
+  </script>
+</body>
+</html>
